@@ -11,8 +11,18 @@ refs.solveBtn.addEventListener("click", () => {
   const overlap = Number(refs.overlapInput.value);
   const { chain, result } = solvePuzzle(fragments, overlap);
   const endTime = performance.now();
-
+  if (result === "error") {
+    refs.outputArea.textContent =
+      "Помилка: всі фрагменти повинні бути числами.";
+    return;
+  }
+  if (result.length === 0) {
+    refs.outputArea.textContent =
+      "Не вдалося скласти пазл з наданих фрагментів.";
+    return;
+  }
   refs.outputArea.textContent = `Ланцюг:\n${chain.join(" -> ")}\n\nПазл:\n${result} \n\nФрагментів: ${fragments.length}, \nДовжина ланцюга: ${chain.length}, \nЧас виконання: ${(endTime - startTime).toFixed(1)} ms`;
+  refs.inputArea.value = "";
 });
 
 /**
@@ -23,6 +33,11 @@ refs.solveBtn.addEventListener("click", () => {
  */
 
 function solvePuzzle(fragments, overlap) {
+  // Перевірка, чи всі фрагменти є числами
+  if (!fragments.every((f) => /^\d+$/.test(f))) {
+    return { chain: [], result: "error" };
+  }
+
   // --- 1. Підготовка вузлів (фрагмент + префікс + суфікс)
 
   const nodes = fragments.map((value, index) => ({
