@@ -21,7 +21,7 @@ refs.solveBtn.addEventListener("click", () => {
       "Не вдалося скласти пазл з наданих фрагментів.";
     return;
   }
-  refs.outputArea.textContent = `Ланцюг:\n${chain.join(" -> ")}\n\nПазл:\n${result} \n\nФрагментів: ${fragments.length}, \nДовжина ланцюга: ${chain.length}, \nЧас виконання: ${(endTime - startTime).toFixed(1)} ms`;
+  refs.outputArea.textContent = `Ланцюг:\n${chain.join(" -> ")}\n\nПазл:\n${result} \n\nФрагментів опрацьовано: ${fragments.length},\nДовжина пазлу: ${result.length} \nДовжина ланцюга: ${chain.length}, \nЧас виконання: ${(endTime - startTime).toFixed(1)} ms`;
   refs.inputArea.value = "";
 });
 
