@@ -2,7 +2,6 @@ const refs = {
   solveBtn: document.getElementById("solve"),
   inputArea: document.getElementById("input"),
   overlapInput: document.getElementById("overlap"),
-
   outputArea: document.getElementById("output"),
 };
 
@@ -15,78 +14,91 @@ refs.solveBtn.addEventListener("click", () => {
 
   refs.outputArea.textContent = `Ланцюг:\n${chain.join(" -> ")}\n\nПазл:\n${result} \n\nФрагментів: ${fragments.length}, \nДовжина ланцюга: ${chain.length}, \nЧас виконання: ${(endTime - startTime).toFixed(1)} ms`;
 });
-/*
-608017, 248460, 962282, 994725, 177092
-*/
+
 /**
  * Основна функція для складання пазлу
  * @param {string[]} fragments - масив фрагментів чисел
  * @param {number} overlap - кількість цифр для збігу
- * @returns {object} - { chain: масив фрагментів у порядку ланцюга, result: готовий пазл }
+ * @returns {object} - { chain: масив фрагментів у порядку ланцюга string[], result: готовий пазл string }
  */
+
 function solvePuzzle(fragments, overlap) {
-  const n = fragments.length;
-  const nodes = fragments.map((value, i) => ({
+  // --- 1. Підготовка вузлів (фрагмент + префікс + суфікс)
+
+  const nodes = fragments.map((value, index) => ({
     value,
     prefix: value.slice(0, overlap),
     suffix: value.slice(-overlap),
-    i,
+    index,
   }));
 
-  // Створення Map префіксів для швидкого пошуку
+  // --- 2. Індекс префіксів для швидкого пошуку переходів
+  // prefix -> [nodeIndex, nodeIndex, ...]
 
   const prefixMap = new Map();
+
   for (const node of nodes) {
     if (!prefixMap.has(node.prefix)) {
       prefixMap.set(node.prefix, []);
     }
-    prefixMap.get(node.prefix).push(node.i);
+    prefixMap.get(node.prefix).push(node.index);
   }
 
-  // Побудова граф: ребро від фрагмента i до j, якщо suffix i = prefix j
+  // --- 3. Побудова графа суміжності
+  // graph[i] = список індексів фрагментів, які можуть йти після фрагмента i
 
   const graph = nodes.map((node) => {
-    const nextIndices = prefixMap.get(node.suffix) || [];
-    return nextIndices.filter((j) => j !== node.i);
+    const possibleNext = prefixMap.get(node.suffix) || [];
+    return possibleNext.filter((i) => i !== node.index);
   });
 
-  // DFS з мемоізацією для пошуку найдовшого шляху
+  // --- 4. Пошук найдовшого ланцюга
+  // Запускаємо кілька ітерацій для кращого результату
 
-  const memo = new Map();
-  function dfs(start) {
-    if (memo.has(start)) return memo.get(start);
+  let bestChain = [];
+  const numAttempts = Math.min(20, nodes.length); // обмежуємо кількість спроб для великих N
 
-    let best = [start];
+  for (let attempt = 0; attempt < numAttempts; attempt++) {
+    for (let start = 0; start < nodes.length; start++) {
+      const used = new Set();
+      let chain = [];
+      let current = start;
 
-    for (const next of graph[start]) {
-      const candidate = dfs(next);
-      if (candidate.length + 1 > best.length) {
-        best = [start, ...candidate];
+      while (!used.has(current)) {
+        used.add(current);
+        chain.push(current);
+
+        // Знаходимо доступні наступні вузли
+        const availableNext = graph[current].filter((n) => !used.has(n));
+        if (availableNext.length === 0) break;
+
+        // Вибираємо вузол з найбільшою кількістю вихідних ребер
+        let bestNext = availableNext[0];
+        let maxDegree = graph[bestNext].length;
+        for (const n of availableNext) {
+          if (graph[n].length > maxDegree) {
+            maxDegree = graph[n].length;
+            bestNext = n;
+          }
+        }
+
+        current = bestNext;
+      }
+
+      if (chain.length > bestChain.length) {
+        bestChain = chain;
       }
     }
-    memo.set(start, best);
-    return best;
   }
+  // --- 5. Склеювання фінального пазлу
 
-  // Знаходження найдовшого ланцюга
-
-  let longestChainIndices = [];
-  for (let i = 0; i < n; i++) {
-    const path = dfs(i);
-    if (path.length > longestChainIndices.length) {
-      longestChainIndices = path;
-    }
-  }
-
-  // Об'єднання пазлу по довжині overlap
-
-  let result = nodes[longestChainIndices[0]].value;
-  for (let i = 1; i < longestChainIndices.length; i++) {
-    result += nodes[longestChainIndices[i]].value.slice(overlap);
+  let result = nodes[bestChain[0]].value;
+  for (let i = 1; i < bestChain.length; i++) {
+    result += nodes[bestChain[i]].value.slice(overlap);
   }
 
   return {
-    chain: longestChainIndices.map((i) => nodes[i].value),
+    chain: bestChain.map((i) => nodes[i].value),
     result,
   };
 }
