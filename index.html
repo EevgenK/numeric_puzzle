@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Числовий пазл</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <h1>🔢 Числовий пазл</h1>
+    <textarea id="input" placeholder="Вставте числа для пазлу сюди"></textarea>
+
+    <div class="controls">
+      <label>
+        Кількість цифр для з'єднання:
+        <input type="number" id="overlap" value="2" min="1" max="5" />
+      </label>
+      <button id="solve">Скласти пазл</button>
+    </div>
+
+    <pre id="output"></pre>
+
+    <script src="app.js"></script>
+  </body>
+</html>
